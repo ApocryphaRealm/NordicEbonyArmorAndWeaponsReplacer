@@ -4,25 +4,54 @@
 	<moduleName>Truly Nordic Ebony Armor and Weapons</moduleName>
 	<moduleImage path="fomod\images\header.png" showImage="true" showFade="true" height="-1" />
 
-	<!-- Meshes and the TruePBR textures (the light plugin is the "Plugin" step's ESP option) (our black recolour of NordwarUA's own maps, 2K): the same whatever you pick below.
-	     The ebony mace, warhammer, bow, arrows and quiver are built from the Wolf weapons' own pieces. -->
+	<!-- The TruePBR textures (our black recolour of NordwarUA's own maps, 2K) and the worn armour under meshes\NordicEbony\,
+	     which both the replacer and the standalone plugin point at: the same whatever you pick below. Everything on a
+	     vanilla mesh path is in its own folder (03, 04, 11, 12) and installed by the conditional patterns at the end:
+	     at Data\ for the replacer, under meshes\NordicEbony\standalone\ (ground models and weapons only) for the
+	     standalone. The plugin and patch choices set flags; their files are installed there too, for the replacer only. -->
 	<requiredInstallFiles>
 		<folder source="00 Core" destination="" priority="0" />
 	</requiredInstallFiles>
 
 	<installSteps order="Explicit">
+		<installStep name="Replacer or standalone">
+			<optionalFileGroups order="Explicit">
+				<group name="How the set is added" type="SelectExactlyOne">
+					<plugins order="Explicit">
+						<plugin name="Replacer (changes the game's ebony gear)">
+							<description>Replaces the game's own ebony armour and weapons with this set: every ebony piece in the game, worn by NPCs, sold, looted or made at the forge, enchanted ones included. This is the mod as it was released in 1.0.0. The next page chooses the ESP version or the no-ESP (SkyPatcher) version.</description>
+							<image path="fomod\images\header.png" />
+							<files />
+							<conditionFlags><flag name="mode">replacer</flag></conditionFlags>
+							<typeDescriptor><type name="Recommended" /></typeDescriptor>
+						</plugin>
+						<plugin name="Standalone (new items at the forge, vanilla ebony unchanged)">
+							<description>Leaves the game's ebony armour and weapons exactly as they are and adds this set as new items: the Nordic Ebony Helmet, Armor, Gauntlets, Boots and Shield, and the Nordic Ebony Dagger, Sword, War Axe, Mace, Greatsword, Battleaxe, Warhammer, Bow and Arrow. You make them at the forge with the Ebony Smithing perk from the same ingredients as vanilla's ebony pieces, and temper them the same way. Their stats, weight and value are vanilla ebony's. They are not given to NPCs or added to vendors or loot. One light plugin (ESL-flagged, it takes no load-order slot): Truly Nordic Ebony Armor and Weapons - Standalone.esp, which needs Dawnguard (the ebony arrow's recipe is Dawnguard's). The fur collar and body choices on the next pages apply to it too. The SkyPatcher compatibility patches are for the replacer only and are not offered.</description>
+							<image path="fomod\images\header.png" />
+							<files><folder source="05 Plugin - Standalone" destination="" priority="1" /></files>
+							<conditionFlags><flag name="mode">standalone</flag></conditionFlags>
+							<typeDescriptor><type name="Optional" /></typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+
 		<installStep name="Plugin">
+			<visible><flagDependency flag="mode" value="replacer" /></visible>
 			<optionalFileGroups order="Explicit">
 				<group name="Plugin or SkyPatcher" type="SelectExactlyOne">
 					<plugins order="Explicit">
 						<plugin name="ESP version (recommended)">
 							<description>A light plugin (ESL-flagged, it takes no load-order slot) that points vanilla's four ebony armour addon records at this mod's own mesh folder and gives the helmet the open-helm body slots. Nothing else is needed. The Ebony Mail and Ryn's Snazzy Last Vigil's Ebony Warrior set are optional SkyPatcher patches on the last page.</description>
-							<files><folder source="01 Plugin - ESP" destination="" priority="1" /></files>
+							<files />
+							<conditionFlags><flag name="plugin">esp</flag></conditionFlags>
 							<typeDescriptor><type name="Recommended" /></typeDescriptor>
 						</plugin>
 						<plugin name="No ESP - SkyPatcher">
 							<description>No plugin at all. REQUIRES SkyPatcher (https://www.nexusmods.com/skyrimspecialedition/mods/106659), which edits records at game start from text files. The armour and weapons show the same look and keep their stats: the worn meshes sit on vanilla's own ebony paths, and SkyPatcher gives the helmet the open-helm body slots so the head is not hidden. The Ebony Mail and Ryn's Snazzy Last Vigil's Ebony Warrior set are optional patches on the last page, with either option. What changes against the ESP version: any other mod that replaces the vanilla ebony armour meshes wins or loses by mod order instead of being ignored; the helmet no longer takes the Head slot, so a head-slot item can be worn with it; and the CBBE 3BA and HIMBO body fits (prebuilt meshes and BodySlide output) go into the ESP version's mesh folder, so with this option the armour keeps its vanilla-body fit.</description>
-							<files><folder source="02 Plugin - SkyPatcher" destination="" priority="1" /></files>
+							<files />
+							<conditionFlags><flag name="plugin">skypatcher</flag></conditionFlags>
 							<typeDescriptor><type name="Optional" /></typeDescriptor>
 						</plugin>
 					</plugins>
@@ -95,12 +124,14 @@
 		</installStep>
 
 		<installStep name="Compatibility patches (requires SkyPatcher)">
+			<visible><flagDependency flag="mode" value="replacer" /></visible>
 			<optionalFileGroups order="Explicit">
 				<group name="SkyPatcher patches for other armour" type="SelectAny">
 					<plugins order="Explicit">
 						<plugin name="Ryn's Snazzy Last Vigil - Ebony Warrior set">
 							<description>For Ryn's Snazzy Last Vigil - Ebony Warrior Overhaul. Puts the Ebony Warrior's own armour (boots, cuirass, gauntlets, helmet, shield) in this mod's look. Ryn's names, stats and enchantments stay his, his scimitar stays his, and his craftable Vitreous Ebony set is left as he made it. Ticked for you when Ryn's plugin is installed; it does nothing without it. Requires SkyPatcher: https://www.nexusmods.com/skyrimspecialedition/mods/106659</description>
-							<files><folder source="20 Patch - Ryn's Snazzy Last Vigil" destination="" priority="6" /></files>
+							<files />
+							<conditionFlags><flag name="patch_ryn">On</flag></conditionFlags>
 							<typeDescriptor>
 								<dependencyType>
 									<defaultType name="Optional" />
@@ -118,7 +149,8 @@
 						</plugin>
 						<plugin name="Ebony Mail in this look">
 							<description>Gives the Ebony Mail, Boethiah's artifact, this mod's ebony cuirass look; its name, stats and enchantment stay vanilla. Requires SkyPatcher: https://www.nexusmods.com/skyrimspecialedition/mods/106659</description>
-							<files><folder source="21 Patch - Ebony Mail" destination="" priority="6" /></files>
+							<files />
+							<conditionFlags><flag name="patch_mail">On</flag></conditionFlags>
 							<typeDescriptor><type name="Optional" /></typeDescriptor>
 						</plugin>
 					</plugins>
@@ -129,6 +161,47 @@
 
 	<conditionalFileInstalls>
 		<patterns>
+			<!-- Replacer: the meshes on vanilla paths, the chosen plugin, the patches -->
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="replacer" /></dependencies>
+				<files>
+					<folder source="03 Replacer - worn meshes on vanilla paths" destination="" priority="1" />
+					<folder source="04 Ground models and weapons" destination="" priority="1" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="replacer" /><flagDependency flag="plugin" value="esp" /></dependencies>
+				<files><folder source="01 Plugin - ESP" destination="" priority="1" /></files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="replacer" /><flagDependency flag="plugin" value="skypatcher" /></dependencies>
+				<files><folder source="02 Plugin - SkyPatcher" destination="" priority="1" /></files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="replacer" /><flagDependency flag="nofur" value="On" /></dependencies>
+				<files>
+					<folder source="11 Cuirass - No fur collar - worn on vanilla paths" destination="" priority="2" />
+					<folder source="12 Cuirass - No fur collar - ground model" destination="" priority="2" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="replacer" /><flagDependency flag="patch_ryn" value="On" /></dependencies>
+				<files><folder source="20 Patch - Ryn's Snazzy Last Vigil" destination="" priority="6" /></files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="replacer" /><flagDependency flag="patch_mail" value="On" /></dependencies>
+				<files><folder source="21 Patch - Ebony Mail" destination="" priority="6" /></files>
+			</pattern>
+			<!-- Standalone: the ground models and weapons under meshes\NordicEbony\standalone\, where its plugin points -->
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="standalone" /></dependencies>
+				<files><folder source="04 Ground models and weapons\meshes" destination="meshes\NordicEbony\standalone" priority="1" /></files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And"><flagDependency flag="mode" value="standalone" /><flagDependency flag="nofur" value="On" /></dependencies>
+				<files><folder source="12 Cuirass - No fur collar - ground model\meshes" destination="meshes\NordicEbony\standalone" priority="2" /></files>
+			</pattern>
+			<!-- Body fits: meshes\NordicEbony\, shared by both -->
 			<pattern>
 				<dependencies operator="And"><flagDependency flag="female" value="3ba" /></dependencies>
 				<files>

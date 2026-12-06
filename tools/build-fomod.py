@@ -35,6 +35,12 @@ WHAT THIS PACKAGES
     meshes prebuilt by BodySlide (3BA zeroed, HIMBO Default) plus the projects. Vanilla is the default.
     Trexasle's HIMBO conversion (110002) is neither read nor shipped.
 
+REPLACER OR STANDALONE (since 1.1.0, the owner 2026-12-06)
+    The installer's first page. The replacer is everything above. The standalone installs only the core
+    (meshes\NordicEbony\ and the textures), tools/build-standalone-esp.py's plugin (new "Nordic Ebony ..." items at
+    the forge) and the ground models and weapons remapped to meshes\NordicEbony\standalone\ - never a file on a
+    vanilla path. finish() splits the vanilla-path meshes into their own folders after both packages are built.
+
 WHY IT READS ARCHIVES INSTEAD OF SHIPPING FILES
     None of the art is ours. The repository carries none of it: this script opens the Nexus
     downloads at build time and takes only what the shipped meshes actually reference.
@@ -239,6 +245,7 @@ def expand(mapping):
 
 MOD_NAME = "Truly Nordic Ebony Armor and Weapons"
 PLUGIN = MOD_NAME + ".esp"
+STANDALONE_PLUGIN = MOD_NAME + " - Standalone.esp"
 FLAT, FULL3D = "Flat", "3D"        # the two packages' folders (zips: "<mod> <ver> - Flat.zip" / "- 3D.zip")
 
 
@@ -252,12 +259,95 @@ def main(version_root=None, test=False, flat_only=False, rebuild_3d=False):
         supersede(version_root)
     flat = build_flat(os.path.join(version_root, FLAT), test)
     if flat_only:
+        finish(flat, test)
         print("  --flat-only: no 3D package built. Not shippable as a release.")
         return version_root
     import package3d
+    # the 3D package is made from the flat one BEFORE either is split (package3d compares and overlays the 00 Core
+    # layout it was built from)
     out3d = package3d.make("ebony", flat, os.path.join(version_root, FULL3D), rebuild_3d=rebuild_3d)
+    finish(flat, test)
+    finish(out3d, test)
     # both packages carry the repo's installer byte for byte (gate repo-fomod-installer-ships); its title is the mod's name
     return version_root
+
+
+# Replacer or standalone (the owner, 2026-12-06; plan 4. plans\truly-nordic-ebony-standalone-20261206.md). The meshes the
+# replacer puts on VANILLA paths move out of the always-installed folders into their own, so the standalone choice can
+# leave them out (worn armour) or install them under meshes\NordicEbony\standalone\ instead (ground models, weapons):
+#   00 Core\meshes\armor\ebony\<m|f>\<worn>       -> 03 Replacer - worn meshes on vanilla paths   (replacer only)
+#   00 Core\meshes\armor\ebony\m\*gnd*, weapons\ebony\*
+#                                                 -> 04 Ground models and weapons   (replacer at Data\, standalone
+#                                                                                    remapped to meshes\NordicEbony\standalone\)
+#   10 Cuirass - No fur collar, the same split    -> 11 ... - worn on vanilla paths / 12 ... - ground model
+# What stays always-installed is meshes\NordicEbony\ (the worn meshes both plugins point at) and the textures.
+SPLIT = [("00 Core", "03 Replacer - worn meshes on vanilla paths", "04 Ground models and weapons"),
+         ("10 Cuirass - No fur collar", "11 Cuirass - No fur collar - worn on vanilla paths",
+          "12 Cuirass - No fur collar - ground model")]
+VANILLA_MESH_DIRS = ("armor", "weapons")     # meshes\<these>\... are vanilla paths; meshes\NordicEbony\ is ours
+OUR_MESHES = "NordicEbony"                   # meshes\NordicEbony\ - the worn meshes both plugins point at
+
+
+def split_vanilla_paths(pkg):
+    moved = {}
+    for src, worn_to, shared_to in SPLIT:
+        meshes = os.path.join(pkg, src, "meshes")
+        for top in VANILLA_MESH_DIRS:
+            d = ci_find(meshes, top)
+            if not d:
+                continue
+            for dp, _, fs in os.walk(d):
+                for f in fs:
+                    s = os.path.join(dp, f)
+                    rel = os.path.relpath(s, os.path.join(pkg, src))
+                    worn = top == "armor" and "gnd" not in f.lower()
+                    to = os.path.join(pkg, worn_to if worn else shared_to, rel)
+                    os.makedirs(os.path.dirname(to), exist_ok=True)
+                    shutil.move(s, to)
+                    moved[worn_to if worn else shared_to] = moved.get(worn_to if worn else shared_to, 0) + 1
+            shutil.rmtree(d)      # only empty folders are left: every file was moved above
+        left = [e for e in os.listdir(meshes) if e.lower() != OUR_MESHES.lower()] if os.path.isdir(meshes) else []
+        if left:
+            fail("'%s\\meshes' still holds %s after the split - only meshes\\%s belongs in a folder both choices install"
+                 % (src, ", ".join(left), OUR_MESHES))
+    for folder in ("03 Replacer - worn meshes on vanilla paths", "04 Ground models and weapons"):
+        if not moved.get(folder):
+            fail("the split left '%s' empty - the core no longer has meshes on vanilla paths?" % folder)
+    return moved
+
+
+def finish(pkg, test=False):
+    """split the vanilla-path meshes out, prove the standalone plugin's models are all installed by its choice, and
+    check every folder and image the installer names"""
+    moved = split_vanilla_paths(pkg)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("standalone_esp", os.path.join(HERE, "build-standalone-esp.py"))
+    sa = importlib.util.module_from_spec(spec); spec.loader.exec_module(sa)
+    n_models = sa.verify(pkg, standalone_sources=["04 Ground models and weapons"], shared_sources=["00 Core"])
+    # the collarless option must change the standalone's ground cuirass too (its worn cuirass is NordicEbony\, shared)
+    if not ci_find(os.path.join(pkg, "12 Cuirass - No fur collar - ground model", "meshes"), "armor/ebony/m/cuirassgnd.nif"):
+        fail("the collarless option has no ground cuirass to install for the standalone")
+    sources = check_installer(pkg, test)
+    print("  split %s: %s" % (os.path.basename(pkg), ", ".join("%s %d" % kv for kv in sorted(moved.items()))))
+    print("  standalone plugin ..... %d model paths, every one installed by the standalone choice" % n_models)
+    print("  installer sources ..... %d, every one present" % len(sources))
+
+
+def check_installer(out_root, test=False):
+    root = ET.parse(os.path.join(out_root, "fomod", "ModuleConfig.xml")).getroot()
+    sources = sorted({e.get("source") for e in root.iter("folder") if e.get("source")})
+    for s in sources:
+        p = os.path.join(out_root, s.replace("\\", os.sep).replace("/", os.sep))
+        if not os.path.isdir(p) or not any(
+                os.path.isfile(os.path.join(dp, f)) for dp, _, fs in os.walk(p) for f in fs):
+            if not test:
+                fail("ModuleConfig.xml installs from '%s', but the package has nothing there" % s)
+            print("  !! --test: nothing in '%s'" % s)
+    for e in list(root.iter("image")) + list(root.iter("moduleImage")):
+        if not os.path.isfile(os.path.join(out_root, e.get("path").replace("\\", os.sep))):
+            if not test:
+                fail("ModuleConfig.xml shows '%s', which is not in the package" % e.get("path"))
+    return sources
 
 
 def set_module_name(pkg, name):
@@ -366,6 +456,15 @@ def build_flat(out_root, test=False):
     esp_dir = os.path.join(out_root, "01 Plugin - ESP")
     os.makedirs(esp_dir, exist_ok=True)
     shutil.copy2(main_esl, esp_dir)
+    # the standalone choice's plugin (tools/build-standalone-esp.py): new items at the forge, no vanilla record touched
+    sa_esp = os.path.join(REPO, "plugin", STANDALONE_PLUGIN)
+    if not os.path.isfile(sa_esp):
+        fail("the standalone plugin is missing - run tools/build-standalone-esp.py first")
+    if os.path.getmtime(sa_esp) < os.path.getmtime(os.path.join(HERE, "build-standalone-esp.py")):
+        fail("the standalone plugin is older than tools/build-standalone-esp.py - rebuild it first")
+    sa_dir = os.path.join(out_root, "05 Plugin - Standalone")
+    os.makedirs(sa_dir, exist_ok=True)
+    shutil.copy2(sa_esp, sa_dir)
     sp_src = os.path.join(REPO, "skypatcher")
     sp_rel = os.path.join("SKSE", "Plugins", "SkyPatcher", "armor", "TrulyNordicEbony")
     # repo INI -> the installer folder it ships in (every INI in skypatcher\ must be listed here)
@@ -451,20 +550,8 @@ def build_flat(out_root, test=False):
     for name in ("README.md", "NOTICE.md", "CHANGELOG.md", "LICENSE"):
         shutil.copy2(os.path.join(REPO, name), os.path.join(out_root, name))
 
-    # ---- every folder the installer names must exist and hold files
-    root = ET.parse(os.path.join(fomod, "ModuleConfig.xml")).getroot()
-    sources = sorted({e.get("source") for e in root.iter("folder") if e.get("source")})
-    for s in sources:
-        p = os.path.join(out_root, s.replace("\\", os.sep).replace("/", os.sep))
-        if not os.path.isdir(p) or not any(
-                os.path.isfile(os.path.join(dp, f)) for dp, _, fs in os.walk(p) for f in fs):
-            if not test:
-                fail("ModuleConfig.xml installs from '%s', but the package has nothing there" % s)
-            print("  !! --test: nothing in '%s'" % s)
-    for e in list(root.iter("image")) + list(root.iter("moduleImage")):
-        if not os.path.isfile(os.path.join(out_root, e.get("path").replace("\\", os.sep))):
-            if not test:
-                fail("ModuleConfig.xml shows '%s', which is not in the package" % e.get("path"))
+    # ---- every folder the installer names must exist and hold files: checked by finish(), after the vanilla-path
+    # meshes are split into their own folders (and after the 3D package has been made from this one)
 
     shutil.rmtree(work, ignore_errors=True)
     total = sum(len(fs) for _, _, fs in os.walk(out_root))
@@ -476,7 +563,7 @@ def build_flat(out_root, test=False):
     print("  built weapon meshes ... %d (mace, warhammer, bow, arrow + quiver, flight, 1st-person copies)" % n_built)
     print("  TruePBR ............... %d materials, %d shaders in %d meshes converted, %d verified" % (len(mats), n_shaders, n_files, n_ok))
     print("  textures, 2K only ..... %d (largest %d px), under textures\\pbr\\%s" % (found, biggest, PBR_FOLDER))
-    print("  installer sources ..... %d, every one present" % len(sources))
+    print("  standalone plugin ..... %s (option 05)" % STANDALONE_PLUGIN)
     print("  files ................. %d" % total)
     return out_root
 

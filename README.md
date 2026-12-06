@@ -18,13 +18,20 @@ Ebony Armor and Weapons Replacer while in development.)
 
 Both are FOMOD installers with the same choices:
 
-* **Plugin:** the ESP version (recommended) - a light plugin (ESL-flagged, `Truly Nordic Ebony Armor and Weapons.esp`)
+* **Replacer or standalone:** the **replacer** (the default) changes the game's own ebony armour and weapons. The
+  **standalone** leaves vanilla's ebony gear exactly as it is and adds the set as new items made at the forge: the
+  Nordic Ebony Helmet, Armor, Gauntlets, Boots and Shield, and the Nordic Ebony Dagger, Sword, War Axe, Mace,
+  Greatsword, Battleaxe, Warhammer, Bow and Arrow. They need the Ebony Smithing perk and vanilla's ebony ingredients,
+  temper the same way, and have vanilla ebony's stats; they are not given to NPCs or added to vendors or loot. Its
+  plugin is the light plugin `Truly Nordic Ebony Armor and Weapons - Standalone.esp` (needs Dawnguard). The fur collar
+  and body choices apply to both; the plugin choice and the compatibility patches below are for the replacer.
+* **Plugin (replacer):** the ESP version (recommended) - a light plugin (ESL-flagged, `Truly Nordic Ebony Armor and Weapons.esp`)
   that points vanilla's four ebony armour addon records at this mod's meshes - or **No ESP - SkyPatcher**, which needs
   [SkyPatcher](https://www.nexusmods.com/skyrimspecialedition/mods/106659) and puts the meshes on vanilla's own paths.
 * The fur-collared or collarless cuirass.
 * **Body:** vanilla, or our own **CBBE 3BA** (female) and **HIMBO** (male) fits, made by running BodySlide ourselves.
   Each fit has prebuilt meshes plus the BodySlide project for your own preset. The body fits go with the ESP version.
-* **Compatibility patches (requires SkyPatcher):** Ryn's Snazzy Last Vigil's Ebony Warrior set and the Ebony Mail,
+* **Compatibility patches (requires SkyPatcher; replacer):** Ryn's Snazzy Last Vigil's Ebony Warrior set and the Ebony Mail,
   in this look.
 
 ## Requirements
@@ -56,6 +63,7 @@ The repository carries no game or Legacy of Ysgramor art. The build reads it fro
 * Skyrim Special Edition's `Data` folder (`SKYRIM_DATA`, or the MO2 instance's game path) for the vanilla ebony meshes
   the new weapons are built on.
 
-Then run `python tools/build-arma-esl.py` for the plugin, and `python tools/build-fomod.py [--rebuild-3d]` for both
+Then run `python tools/build-arma-esl.py` for the plugin, `python tools/build-standalone-esp.py` for the standalone
+plugin, and `python tools/build-fomod.py [--rebuild-3d]` for both
 installers. The second one builds `Flat\` from the downloads and then `3D\` from it (`tools/package3d.py`). The full-3D
 build itself is `tools/full3d/`; its work folder is `FULL3D_WORK`, outside git.

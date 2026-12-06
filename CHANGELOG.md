@@ -1,5 +1,13 @@
 # Changelog - Truly Nordic Ebony Armor and Weapons
 
+## 1.1.0 - 2026-12-06 - untested
+
+### Added
+- A standalone version, chosen on the installer's new first page: 'Replacer (changes the game's ebony gear)' - the mod as in 1.0.0 - or 'Standalone (new items at the forge, vanilla ebony unchanged)'. The standalone leaves every vanilla ebony record and mesh as it is and adds the set as new items: the Nordic Ebony Helmet, Armor, Gauntlets, Boots and Shield, and the Nordic Ebony Dagger, Sword, War Axe, Mace, Greatsword, Battleaxe, Warhammer, Bow and Arrow. Each is made at the forge with the Ebony Smithing perk from vanilla's ebony ingredients and tempered the same way, with vanilla ebony's stats, keywords, weight and value; none is given to NPCs or added to vendors or loot. Its plugin is a new light plugin, 'Truly Nordic Ebony Armor and Weapons - Standalone.esp' (55 new records, no override of any vanilla record; masters Skyrim, Update and Dawnguard, whose ebony arrow and arrow recipe it copies), generated from the game's own records by tools/build-standalone-esp.py. The worn armour uses the same meshes\NordicEbony\ meshes as the replacer, so the fur collar and body (CBBE 3BA, HIMBO) choices apply to both; the ground models and weapons install under meshes\NordicEbony\standalone\ instead of vanilla's paths. The SkyPatcher compatibility patches stay replacer-only (they swap other armour onto vanilla's ebony addon).
+
+### Changed
+- Installer layout: everything the replacer puts on a vanilla mesh path moved out of the always-installed core into its own folders (worn armour; ground models and weapons; the collarless cuirass's two), installed only by the replacer choice - or, for the ground models and weapons, under meshes\NordicEbony\standalone\ by the standalone choice. The plugin and patch pages now set flags and their files install through the installer's conditional patterns. For a replacer install the files and where they land are the same as 1.0.0.
+
 ## 1.0.0 - 2026-11-16 - untested
 
 First public release, under the new name Truly Nordic Ebony Armor and Weapons (it was Nordic Ebony Armor and Weapons
